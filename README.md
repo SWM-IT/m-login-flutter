@@ -38,7 +38,7 @@ confusion.
 ## Supported clients
 
 * Android with API level >21
-* iOS from iOS 12
+* iOS from iOS 13
 
 ## Dependencies
 

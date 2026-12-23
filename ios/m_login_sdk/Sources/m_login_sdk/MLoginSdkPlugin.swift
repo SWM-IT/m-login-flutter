@@ -3,10 +3,11 @@ import SafariServices
 import Flutter
 import UIKit
 
-public class SwiftMLoginSdkPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
+// For details on the migration see https://docs.flutter.dev/release/breaking-changes/uiscenedelegate#migrate-a-flutter-plugin
+public class MLoginSdkPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(name: "m_login_sdk", binaryMessenger: registrar.messenger())
-        let instance = SwiftMLoginSdkPlugin()
+        let instance = MLoginSdkPlugin()
         registrar.addMethodCallDelegate(instance, channel: channel)
         registrar.addSceneDelegate(instance)
     }
