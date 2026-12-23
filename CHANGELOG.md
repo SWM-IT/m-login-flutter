@@ -1,3 +1,9 @@
+## [1.6.0] - (xxx January 2027)
+
+* Make plugin versions more flexible, to prevent plugin from blocking updates
+* Migrate iOS to UIScene
+* Migrate iOS from Cocoapods (support removed) to Swift Package Manager
+
 ## [1.5.0] - (24th September 2026)
 
 * Version updates
