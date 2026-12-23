@@ -3,13 +3,17 @@ import SafariServices
 import Flutter
 import UIKit
 
-public class SwiftMLoginSdkPlugin: NSObject, FlutterPlugin {
+// For details on the migration see https://docs.flutter.dev/release/breaking-changes/uiscenedelegate#migrate-a-flutter-plugin
+public class MLoginSdkPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(name: "m_login_sdk", binaryMessenger: registrar.messenger())
-        let instance = SwiftMLoginSdkPlugin()
+        let instance = MLoginSdkPlugin()
         registrar.addMethodCallDelegate(instance, channel: channel)
+        registrar.addSceneDelegate(instance)
     }
     
+    private var presentationProviderStorage: Any?
+
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         if call.method == "authenticate" {
             let url = URL(string: (call.arguments as! Dictionary<String, AnyObject>)["url"] as! String)!
@@ -36,12 +40,9 @@ public class SwiftMLoginSdkPlugin: NSObject, FlutterPlugin {
                 let session = ASWebAuthenticationSession(url: url, callbackURLScheme: callbackURLScheme, completionHandler: completionHandler)
                 
                 if #available(iOS 13, *) {
-                    guard let provider = UIApplication.shared.delegate?.window??.rootViewController as? FlutterViewController else {
-                        result(FlutterError(code: "FAILED", message: "Failed to acquire root FlutterViewController" , details: nil))
-                        return
-                    }
-                    
                     session.prefersEphemeralWebBrowserSession = ephemeral ?? false
+                    let provider = PresentationContextProvider()
+                    presentationProviderStorage = provider
                     session.presentationContextProvider = provider
                 }
                 
@@ -80,9 +81,21 @@ fileprivate func processError(_ err: Error, _ result: FlutterResult){
     result(FlutterError(code: "UNKNOWN", message: err.localizedDescription, details: nil))
 }
 
+// ASWebAuthenticationSession holds its provider weakly, so the plugin instance retains it.
+// Works with both the UIScene and the legacy AppDelegate-window lifecycle.
 @available(iOS 13, *)
-extension FlutterViewController: ASWebAuthenticationPresentationContextProviding {
-    public func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        return self.view.window!
+private final class PresentationContextProvider: NSObject, ASWebAuthenticationPresentationContextProviding {
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let windows = scenes
+            .sorted { $0.activationState.rawValue < $1.activationState.rawValue }
+            .flatMap { $0.windows }
+        if let window = windows.first(where: { $0.isKeyWindow }) ?? windows.first {
+            return window
+        }
+        if let window = UIApplication.shared.delegate?.window ?? nil {
+            return window
+        }
+        return ASPresentationAnchor()
     }
 }
